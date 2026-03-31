@@ -1,0 +1,14 @@
+﻿C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\VC\v170\Microsoft.CppBuild.targets(524,5): warning MSB8004: Le répertoire Output ne se termine pas par une barre oblique finale. Cette instance de build ajoutera une barre oblique, comme requis, pour permettre l'évaluation correcte du répertoire Output.
+  Camera.cpp
+  Scene.cpp
+  TextureLoader.cpp
+  Obstacle.cpp
+  Player.cpp
+  Main.cpp
+C:\Users\islam\OneDrive\Bureau\Master_isl\S2\IG\ProjetAvion\Src\Main.cpp(48,23): warning C4018: '<' : incompatibilité signed/unsigned
+C:\Users\islam\OneDrive\Bureau\Master_isl\S2\IG\ProjetAvion\Src\Main.cpp(56,23): warning C4018: '<' : incompatibilité signed/unsigned
+  CH3D.cpp
+  Dir3D.cpp
+  Pos3D.cpp
+  Génération de code en cours...
+  ProjetAvion.vcxproj -> C:\Users\islam\OneDrive\Bureau\Master_isl\S2\IG\ProjetAvion\Bin\ProjetAvion.exe
