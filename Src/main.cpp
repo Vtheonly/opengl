@@ -1,158 +1,115 @@
-#ifdef _WIN32
-#include <windows.h>
-#endif
-#include <cstdlib>
-#include <vector>
-#include <ctime>
 #include <GL/glut.h>
+#include <vector>
+#include <string>
+#include <iostream>
 #include "Entities/Player.h"
 #include "Entities/Obstacle.h"
 
 Player avion;
 std::vector<Obstacle> listeCercles;
-
+float mouseX = 0, mouseY = 0;
 bool useCamera1 = true;
-bool isWireframe = false;
-bool isLightingEnabled = true;
-bool isLight0Enabled = true;
 
-// NOUVEAU : Vitesse globale d'animation (Hélice + Anneaux)
-float animSpeed = 1.0f; 
+// Utility to draw text on screen
+void drawHUD(std::string text, int x, int y) {
+    glMatrixMode(GL_PROJECTION);
+    glPushMatrix();
+    glLoadIdentity();
+    gluOrtho2D(0, 800, 0, 600);
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glLoadIdentity();
+    glDisable(GL_LIGHTING);
+    glColor3f(1.0f, 1.0f, 0.0f);
+    glRasterPos2i(x, y);
+    for (char c : text) glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, c);
+    glEnable(GL_LIGHTING);
+    glPopMatrix();
+    glMatrixMode(GL_PROJECTION);
+    glPopMatrix();
+    glMatrixMode(GL_MODELVIEW);
+}
 
 void init() {
-    glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+    glClearColor(0.05f, 0.05f, 0.1f, 1.0f);
     glEnable(GL_DEPTH_TEST);
-
-    // --- CORRECTION DES LUMIÈRES ---
-    GLfloat ambientLight[]  = { 0.4f, 0.4f, 0.4f, 1.0f }; // Ambiance plus claire
-    GLfloat diffuseLight[]  = { 0.8f, 0.8f, 0.8f, 1.0f };
-    GLfloat specularLight[] = { 0.3f, 0.3f, 0.3f, 1.0f }; // Reflet MOINS fort (fini les bandes blanches)
-    GLfloat lightPos[]      = { 5.0f, 10.0f, 5.0f, 1.0f };
-
-    glLightfv(GL_LIGHT0, GL_AMBIENT, ambientLight);
-    glLightfv(GL_LIGHT0, GL_DIFFUSE, diffuseLight);
-    glLightfv(GL_LIGHT0, GL_SPECULAR, specularLight);
-    glLightfv(GL_LIGHT0, GL_POSITION, lightPos);
-
     glEnable(GL_LIGHTING);
     glEnable(GL_LIGHT0);
-    
-    // --- CORRECTION DES MATÉRIAUX ---
-    glEnable(GL_COLOR_MATERIAL); 
-    glColorMaterial(GL_FRONT, GL_AMBIENT_AND_DIFFUSE);
-    
-    GLfloat mat_specular[] = { 0.4f, 0.4f, 0.4f, 1.0f }; // Reflets discrets
-    GLfloat mat_shininess[] = { 30.0f };                 // Moins brillant
-    glMaterialfv(GL_FRONT, GL_SPECULAR, mat_specular);
-    glMaterialfv(GL_FRONT, GL_SHININESS, mat_shininess);
+    glEnable(GL_COLOR_MATERIAL);
+    GLfloat pos[] = {10, 10, 10, 1};
+    glLightfv(GL_LIGHT0, GL_POSITION, pos);
 }
 
 void display() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glLoadIdentity();
 
-    if (useCamera1) {
-        // Vue derrière
-        gluLookAt(0.0f, 3.0f, 8.0f, 0.0f, 0.0f, -5.0f, 0.0f, 1.0f, 0.0f);
-    } else {
-        // Vue de face pour bien admirer l'hélice !
-        gluLookAt(8.0f, 2.0f, -8.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f);
-    }
+    // Camera setup with Mouse interaction
+    if (useCamera1)
+        gluLookAt(mouseX/50.0f, 3.0f - (mouseY/50.0f), 10.0f, 0, 0, -5, 0, 1, 0);
+    else
+        gluLookAt(12, 5, 5, 0, 0, -5, 0, 1, 0);
 
     avion.draw();
+    for (auto &o : listeCercles) o.draw();
 
-    for (size_t i = 0; i < listeCercles.size(); i++) {
-        listeCercles[i].draw();
-    }
+    // Draw Stats
+    drawHUD("SPEED: " + std::to_string((int)(avion.getSpeed()*100)), 20, 560);
+    drawHUD("PITCH: " + std::to_string((int)avion.getPitch()), 20, 530);
+    drawHUD("ROLL:  " + std::to_string((int)avion.getRoll()), 20, 500);
+    drawHUD("PRESS 'X' FOR NITRO!", 600, 20);
 
     glutSwapBuffers();
 }
 
-void timer(int value) {
-    // On met à jour l'avion (Hélice) ET les cercles en appliquant le multiplicateur de vitesse
-    avion.update(animSpeed); 
-    
-    for (size_t i = 0; i < listeCercles.size(); i++) {
-        listeCercles[i].update(0.2f * animSpeed);
-    }
-    
+void timer(int v) {
+    avion.update(1.0f);
+    for (auto &o : listeCercles) o.update(0.2f);
     glutPostRedisplay();
-    glutTimerFunc(16, timer, 0); // 60 FPS
+    glutTimerFunc(16, timer, 0);
 }
 
 void keyboard(unsigned char key, int x, int y) {
-    switch (key) {
-        case 'c': case 'C': useCamera1 = !useCamera1; break;
-        case 'f': case 'F': avion.increaseDetail(); break;
-        case 'g': case 'G': avion.decreaseDetail(); break;
-        case 'w': case 'W': 
-            isWireframe = !isWireframe;
-            glPolygonMode(GL_FRONT_AND_BACK, isWireframe ? GL_LINE : GL_FILL);
-            break;
-        case 'i': case 'I':
-            isLightingEnabled = !isLightingEnabled;
-            if (isLightingEnabled) glEnable(GL_LIGHTING);
-            else glDisable(GL_LIGHTING);
-            break;
-        case 'l': case 'L':
-            isLight0Enabled = !isLight0Enabled;
-            if (isLight0Enabled) glEnable(GL_LIGHT0);
-            else glDisable(GL_LIGHT0);
-            break;
-            
-        // NOUVEAU : CONTRÔLE DE LA VITESSE (Exigence projet)
-        case '+': 
-            animSpeed += 0.2f; 
-            break;
-        case '-': 
-            animSpeed -= 0.2f; 
-            if (animSpeed < 0.0f) animSpeed = 0.0f; // Ne pas reculer le temps
-            break;
-
-        case 27: exit(0); break;
-    }
-    glutPostRedisplay();
+    if (key == 'x' || key == 'X') avion.hitNitro();
+    if (key == 'c' || key == 'C') useCamera1 = !useCamera1;
+    if (key == 27) exit(0);
 }
 
 void specialKeys(int key, int x, int y) {
-    switch (key) {
-    case GLUT_KEY_UP: avion.moveUp(0.5f); break;
-    case GLUT_KEY_DOWN: avion.moveDown(0.5f); break;
-    }
+    float step = 1.5f;
+    if (key == GLUT_KEY_UP)    avion.moveUp(step);
+    if (key == GLUT_KEY_DOWN)  avion.moveDown(step);
+    if (key == GLUT_KEY_LEFT)  avion.turnLeft(step);
+    if (key == GLUT_KEY_RIGHT) avion.turnRight(step);
+}
+
+void passiveMouse(int x, int y) {
+    mouseX = x - 400; // Center offset
+    mouseY = y - 300;
 }
 
 void reshape(int w, int h) {
-    if (h == 0) h = 1;
-    float ratio = w * 1.0f / h;
+    glViewport(0, 0, w, h);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glViewport(0, 0, w, h);
-    gluPerspective(45.0f, ratio, 0.1f, 100.0f);
+    gluPerspective(45.0, (float)w/h, 0.1, 1000.0);
     glMatrixMode(GL_MODELVIEW);
 }
 
 int main(int argc, char** argv) {
-    srand(static_cast<unsigned int>(time(0)));
-
-    listeCercles.push_back(Obstacle(-20.0f));
-    listeCercles.push_back(Obstacle(-40.0f));
-    listeCercles.push_back(Obstacle(-60.0f));
-
+    listeCercles.push_back(Obstacle(-30));
+    listeCercles.push_back(Obstacle(-60));
     glutInit(&argc, argv);
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB | GLUT_DEPTH);
     glutInitWindowSize(800, 600);
-    glutCreateWindow("Projet IG Avion - Animation & Helice");
-
+    glutCreateWindow("Advanced Flight Sim");
     init();
-
     glutDisplayFunc(display);
     glutReshapeFunc(reshape);
-    glutTimerFunc(0, timer, 0);
-
     glutKeyboardFunc(keyboard);
     glutSpecialFunc(specialKeys);
-
+    glutPassiveMotionFunc(passiveMouse); // Mouse control
+    glutTimerFunc(0, timer, 0);
     glutMainLoop();
-
     return 0;
 }
